@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Battle Map Commander</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1a1208;
+  --parchment:#f5e9c8;
+  --parchment2:#ede0b0;
+  --parchment3:#d9c99a;
+  --border:#8b6914;
+  --accent:#6b2d0a;
+  --panel:#fdf3d8;
+  --panel-border:#c4a44a;
+  --danger:#8b1a1a;
+  --shadow:rgba(0,0,0,0.35);
+}
+body{
+  font-family:'IM Fell English',serif;
+  background:var(--ink);
+  color:var(--ink);
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#header{
+  background:linear-gradient(135deg,#1a0a00 0%,#2d1500 50%,#1a0a00 100%);
+  border-bottom:2px solid var(--border);
+  padding:8px 20px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-shrink:0;
+}
+#header h1{
+  font-family:'Cinzel',serif;
+  font-size:20px;
+  color:#d4a94a;
+  letter-spacing:3px;
+  text-shadow:0 0 20px rgba(212,169,74,0.4);
+  flex:1;
+}
+.hdr-btn{
+  font-family:'Cinzel',serif;
+  font-size:11px;
+  letter-spacing:1px;
+  color:#d4a94a;
+  background:transparent;
+  border:1px solid #8b6914;
+  padding:6px 14px;
+  cursor:pointer;
+  transition:all .2s;
+}
+.hdr-btn:hover{background:rgba(212,169,74,0.15);}
+.hdr-btn.active{background:rgba(212,169,74,0.25);border-color:#d4a94a;}
+
+#main{display:flex;flex:1;overflow:hidden;}
+
+#sidebar{
+  width:260px;
+  flex-shrink:0;
+  background:#1a0d00;
+  border-right:1px solid #4a3010;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.sidebar-section{
+  border-bottom:1px solid #3a2010;
+  padding:12px;
+}
+.sidebar-title{
+  font-family:'Cinzel',serif;
+  font-size:10px;
+  letter-spacing:2px;
+  color:#8b6914;
+  margin-bottom:8px;
+  text-transform:uppercase;
+}
+.sidebar-scroll{flex:1;overflow-y:auto;padding:12px;}
+.sidebar-scroll::-webkit-scrollbar{width:4px}
+.sidebar-scroll::-webkit-scrollbar-track{background:#0d0700}
+.sidebar-scroll::-webkit-scrollbar-thumb{background:#4a3010}
+
+#country-list{display:flex;flex-direction:column;gap:6px;}
+.country-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 8px;
+  border:1px solid #3a2010;
+  cursor:pointer;
+  transition:all .2s;
+  position:relative;
+}
+.country-item:hover{border-color:#8b6914;background:rgba(139,105,20,0.1);}
+.country-item.selected{border-color:#d4a94a;background:rgba(212,169,74,0.15);}
+.flag-preview{width:32px;height:22px;border:1px solid #555;flex-shrink:0;object-fit:cover;}
+.country-name{font-size:12px;color:#c4a44a;font-family:'Share Tech Mono',monospace;flex:1;}
+.country-color-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+.field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;}
+.field-label{font-size:10px;color:#8b6914;font-family:'Cinzel',serif;letter-spacing:1px;}
+input,select,textarea{
+  background:#0d0700;
+  border:1px solid #3a2010;
+  color:#c4a44a;
+  font-family:'Share Tech Mono',monospace;
+  font-size:12px;
+  padding:5px 8px;
+  width:100%;
+  outline:none;
+  transition:border-color .2s;
+}
+input:focus,select:focus,textarea:focus{border-color:#8b6914;}
+textarea{resize:vertical;min-height:60px;}
+select option{background:#1a0d00;}
+
+.add-btn{
+  width:100%;
+  padding:8px;
+  font-family:'Cinzel',serif;
+  font-size:11px;
+  letter-spacing:1px;
+  color:#d4a94a;
+  background:rgba(139,105,20,0.2);
+  border:1px solid #8b6914;
+  cursor:pointer;
+  transition:all .2s;
+  margin-top:4px;
+}
+.add-btn:hover{background:rgba(212,169,74,0.3);}
+
+#map-area{
+  flex:1;
+  position:relative;
+  overflow:hidden;
+  background:#0a0500;
+  cursor:crosshair;
+}
+#map-canvas{
+  position:absolute;
+  top:0;left:0;
+  pointer-events:none;
+}
+#map-img{
+  position:absolute;
+  top:0;left:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  pointer-events:none;
+}
+#overlay-canvas{
+  position:absolute;
+  top:0;left:0;
+  pointer-events:none;
+}
+#division-layer{
+  position:absolute;
+  top:0;left:0;
+  width:100%;
+  height:100%;
+}
+#upload-prompt{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  color:#4a3010;
+}
+#upload-prompt h2{
+  font-family:'Cinzel',serif;
+  font-size:28px;
+  letter-spacing:4px;
+  color:#3a2808;
+}
+#upload-prompt p{font-size:14px;color:#4a3010;}
+#upload-zone{
+  border:2px dashed #3a2010;
+  padding:24px 40px;
+  cursor:pointer;
+  transition:all .3s;
+  text-align:center;
+  font-family:'Cinzel',serif;
+  font-size:13px;
+  color:#6a4820;
+  letter-spacing:2px;
+}
+#upload-zone:hover{border-color:#8b6914;color:#c4a44a;background:rgba(139,105,20,0.05);}
+#file-input{display:none;}
+
+.division{
+  position:absolute;
+  transform:translate(-50%,-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  cursor:grab;
+  user-select:none;
+  z-index:10;
+}
+.division:active{cursor:grabbing;}
+.division-square{
+  width:48px;
+  height:48px;
+  border:2px solid #fff;
+  box-shadow:0 0 0 1px rgba(0,0,0,0.8),2px 2px 8px rgba(0,0,0,0.6);
+  position:relative;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.division-flag{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.division-nametag{
+  font-family:'Share Tech Mono',monospace;
+  font-size:10px;
+  color:#fff;
+  text-shadow:0 1px 2px #000,0 0 4px #000;
+  background:rgba(0,0,0,0.7);
+  padding:2px 6px;
+  margin-top:2px;
+  white-space:nowrap;
+  max-width:100px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  border:1px solid rgba(255,255,255,0.2);
+}
+.division.selected .division-square{
+  box-shadow:0 0 0 2px #ffd700,2px 2px 8px rgba(0,0,0,0.6);
+}
+
+.tooltip{
+  position:fixed;
+  background:#1a0d00;
+  border:1px solid #8b6914;
+  padding:10px 14px;
+  pointer-events:none;
+  z-index:1000;
+  min-width:180px;
+  max-width:260px;
+  display:none;
+  box-shadow:2px 2px 12px rgba(0,0,0,0.8);
+}
+.tooltip-name{
+  font-family:'Cinzel',serif;
+  font-size:13px;
+  color:#d4a94a;
+  margin-bottom:6px;
+  border-bottom:1px solid #3a2010;
+  padding-bottom:4px;
+}
+.tooltip-country{font-size:11px;color:#8b6914;margin-bottom:6px;font-family:'Share Tech Mono',monospace;}
+.tooltip-troops{font-size:11px;color:#c4a44a;line-height:1.7;font-family:'Share Tech Mono',monospace;}
+
+#info-panel{
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:32px;
+  background:rgba(10,5,0,0.85);
+  border-top:1px solid #3a2010;
+  display:flex;
+  align-items:center;
+  padding:0 12px;
+  gap:16px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:11px;
+  color:#4a3010;
+  z-index:20;
+}
+.info-item span{color:#8b6914;}
+
+#context-menu{
+  position:fixed;
+  background:#1a0d00;
+  border:1px solid #8b6914;
+  min-width:160px;
+  z-index:2000;
+  display:none;
+}
+.ctx-item{
+  padding:8px 14px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:12px;
+  color:#c4a44a;
+  cursor:pointer;
+  border-bottom:1px solid #2a1a08;
+}
+.ctx-item:last-child{border-bottom:none;}
+.ctx-item:hover{background:rgba(139,105,20,0.2);color:#d4a94a;}
+.ctx-item.danger{color:#c44a4a;}
+.ctx-item.danger:hover{background:rgba(139,20,20,0.2);}
+
+.troop-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.troop-row input[type=number]{width:70px;}
+
+#legend{
+  position:absolute;
+  top:8px;right:8px;
+  background:rgba(10,5,0,0.85);
+  border:1px solid #4a3010;
+  padding:8px 12px;
+  z-index:20;
+  min-width:120px;
+}
+.legend-title{font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:#8b6914;margin-bottom:6px;}
+.legend-item{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-family:'Share Tech Mono',monospace;font-size:10px;color:#8b6914;}
+.legend-swatch{width:14px;height:14px;border:1px solid rgba(255,255,255,0.2);}
+
+.mode-indicator{
+  position:absolute;
+  top:8px;left:50%;transform:translateX(-50%);
+  background:rgba(139,105,20,0.9);
+  color:#1a0800;
+  font-family:'Cinzel',serif;
+  font-size:11px;
+  letter-spacing:2px;
+  padding:4px 16px;
+  z-index:20;
+  display:none;
+}
+
+#edit-panel{
+  position:absolute;
+  top:50%;right:270px;
+  transform:translateY(-50%);
+  background:#1a0d00;
+  border:1px solid #8b6914;
+  padding:14px;
+  width:220px;
+  z-index:100;
+  display:none;
+}
+.edit-title{
+  font-family:'Cinzel',serif;
+  font-size:12px;
+  color:#d4a94a;
+  letter-spacing:1px;
+  margin-bottom:10px;
+  border-bottom:1px solid #3a2010;
+  padding-bottom:6px;
+}
+.close-btn{
+  float:right;
+  background:none;
+  border:none;
+  color:#8b6914;
+  cursor:pointer;
+  font-size:16px;
+  line-height:1;
+  margin-top:-2px;
+}
+.close-btn:hover{color:#d4a94a;}
+.save-btn{
+  width:100%;
+  padding:7px;
+  margin-top:8px;
+  font-family:'Cinzel',serif;
+  font-size:11px;
+  letter-spacing:1px;
+  color:#1a0800;
+  background:#d4a94a;
+  border:1px solid #d4a94a;
+  cursor:pointer;
+}
+.save-btn:hover{background:#c4994a;}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>⚔ BATTLE MAP COMMANDER</h1>
+  <button class="hdr-btn" id="btn-place" onclick="setMode('place')">PLACE DIVISION</button>
+  <button class="hdr-btn" id="btn-move" onclick="setMode('move')">MOVE MODE</button>
+  <button class="hdr-btn" onclick="document.getElementById('file-input').click()">UPLOAD MAP</button>
+  <button class="hdr-btn" id="btn-clear-all" onclick="clearAll()">CLEAR ALL</button>
+  <input type="file" id="file-input" accept="image/*" onchange="loadMap(event)">
+</div>
+
+<div id="main">
+  <div id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">Add Country</div>
+      <div class="field-group">
+        <div class="field-label">Country Name</div>
+        <input type="text" id="new-country-name" placeholder="e.g. Prussia">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Flag URL or Emoji</div>
+        <input type="text" id="new-country-flag" placeholder="https://... or 🇩🇪">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Territory Color</div>
+        <input type="color" id="new-country-color" value="#3a6b8a" style="height:32px;padding:2px;">
+      </div>
+      <button class="add-btn" onclick="addCountry()">+ ADD COUNTRY</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">New Division</div>
+      <div class="field-group">
+        <div class="field-label">Country</div>
+        <select id="div-country"></select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Division Name</div>
+        <input type="text" id="div-name" placeholder="e.g. 1st Guards">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Infantry</div>
+        <input type="number" id="div-infantry" placeholder="0" min="0">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Cavalry</div>
+        <input type="number" id="div-cavalry" placeholder="0" min="0">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Artillery</div>
+        <input type="number" id="div-artillery" placeholder="0" min="0">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Notes</div>
+        <textarea id="div-notes" placeholder="Additional information..."></textarea>
+      </div>
+      <button class="add-btn" onclick="preparePlace()">+ PLACE DIVISION</button>
+    </div>
+
+    <div class="sidebar-title" style="padding:8px 12px 0;flex-shrink:0;">Deployed Divisions</div>
+    <div class="sidebar-scroll" id="division-list-sidebar"></div>
+  </div>
+
+  <div id="map-area" onmousemove="onMapMove(event)" onclick="onMapClick(event)" oncontextmenu="onMapRightClick(event)">
+    <canvas id="overlay-canvas"></canvas>
+    <img id="map-img" src="" alt="" style="display:none">
+    <div id="division-layer"></div>
+
+    <div id="upload-prompt">
+      <h2>BATTLE MAP</h2>
+      <p>Upload a map image to begin the campaign</p>
+      <div id="upload-zone" onclick="document.getElementById('file-input').click()">
+        ▲ UPLOAD MAP IMAGE ▲
+      </div>
+      <p style="font-size:11px;color:#3a2010">Then add countries and place divisions</p>
+    </div>
+
+    <div id="legend">
+      <div class="legend-title">TERRITORY CONTROL</div>
+      <div id="legend-items"></div>
+    </div>
+
+    <div class="mode-indicator" id="mode-indicator"></div>
+
+    <div id="info-panel">
+      <div class="info-item">MODE: <span id="status-mode">OBSERVE</span></div>
+      <div class="info-item">DIVISIONS: <span id="status-count">0</span></div>
+      <div class="info-item" id="status-xy">X: <span>-</span> Y: <span>-</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-name" id="tip-name"></div>
+  <div class="tooltip-country" id="tip-country"></div>
+  <div class="tooltip-troops" id="tip-troops"></div>
+</div>
+
+<div id="context-menu">
+  <div class="ctx-item" onclick="ctxEdit()">✎ Edit Division</div>
+  <div class="ctx-item danger" onclick="ctxDelete()">✕ Remove Division</div>
+</div>
+
+<div id="edit-panel">
+  <button class="close-btn" onclick="closeEdit()">×</button>
+  <div class="edit-title">EDIT DIVISION</div>
+  <div class="field-group">
+    <div class="field-label">Name</div>
+    <input type="text" id="edit-name">
+  </div>
+  <div class="field-group">
+    <div class="field-label">Infantry</div>
+    <input type="number" id="edit-infantry" min="0">
+  </div>
+  <div class="field-group">
+    <div class="field-label">Cavalry</div>
+    <input type="number" id="edit-cavalry" min="0">
+  </div>
+  <div class="field-group">
+    <div class="field-label">Artillery</div>
+    <input type="number" id="edit-artillery" min="0">
+  </div>
+  <div class="field-group">
+    <div class="field-label">Notes</div>
+    <textarea id="edit-notes"></textarea>
+  </div>
+  <button class="save-btn" onclick="saveEdit()">SAVE CHANGES</button>
+</div>
+
+<script>
+const COUNTRIES = [];
+const DIVISIONS = [];
+let mode = 'observe';
+let placingDivision = null;
+let selectedDiv = null;
+let ctxTargetDiv = null;
+let editTargetDiv = null;
+let dragDiv = null;
+let dragOffX = 0, dragOffY = 0;
+let mapLoaded = false;
+let mapNaturalW = 0, mapNaturalH = 0;
+
+const mapArea = document.getElementById('map-area');
+const mapImg = document.getElementById('map-img');
+const divLayer = document.getElementById('division-layer');
+const overlayCanvas = document.getElementById('overlay-canvas');
+const ctx2d = overlayCanvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+
+function resizeCanvas(){
+  const r = mapArea.getBoundingClientRect();
+  overlayCanvas.width = r.width;
+  overlayCanvas.height = r.height;
+  overlayCanvas.style.width = r.width+'px';
+  overlayCanvas.style.height = r.height+'px';
+  drawOverlay();
+}
+window.addEventListener('resize', resizeCanvas);
+setTimeout(resizeCanvas, 100);
+
+function loadMap(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  mapImg.onload = ()=>{
+    mapNaturalW = mapImg.naturalWidth;
+    mapNaturalH = mapImg.naturalHeight;
+    mapLoaded = true;
+    document.getElementById('upload-prompt').style.display = 'none';
+    mapImg.style.display = 'block';
+    resizeCanvas();
+  };
+  mapImg.src = url;
+}
+
+function addCountry(){
+  const name = document.getElementById('new-country-name').value.trim();
+  const flag = document.getElementById('new-country-flag').value.trim();
+  const color = document.getElementById('new-country-color').value;
+  if(!name) return alert('Enter a country name');
+  COUNTRIES.push({id:Date.now(), name, flag, color});
+  document.getElementById('new-country-name').value = '';
+  document.getElementById('new-country-flag').value = '';
+  renderCountryList();
+  renderDivCountrySelect();
+  updateLegend();
+}
+
+function renderCountryList(){
+  const list = document.getElementById('country-list') || (() => {
+    const d = document.createElement('div');
+    d.id = 'country-list';
+    return d;
+  })();
+  // insert after add button if not there
+}
+
+function renderDivCountrySelect(){
+  const sel = document.getElementById('div-country');
+  sel.innerHTML = COUNTRIES.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function updateLegend(){
+  const container = document.getElementById('legend-items');
+  container.innerHTML = COUNTRIES.map(c=>`
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:${hexToRgba(c.color,0.55)}"></div>
+      ${c.name}
+    </div>`).join('');
+}
+
+function hexToRgba(hex, a){
+  const r=parseInt(hex.slice(1,3),16);
+  const g=parseInt(hex.slice(3,5),16);
+  const b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function preparePlace(){
+  if(!COUNTRIES.length) return alert('Add a country first');
+  const cid = parseInt(document.getElementById('div-country').value);
+  const country = COUNTRIES.find(c=>c.id===cid);
+  if(!country) return;
+  placingDivision = {
+    countryId: cid,
+    country,
+    name: document.getElementById('div-name').value.trim() || country.name+' Div.',
+    infantry: parseInt(document.getElementById('div-infantry').value)||0,
+    cavalry: parseInt(document.getElementById('div-cavalry').value)||0,
+    artillery: parseInt(document.getElementById('div-artillery').value)||0,
+    notes: document.getElementById('div-notes').value.trim()
+  };
+  setMode('place');
+}
+
+function setMode(m){
+  mode = m;
+  document.getElementById('status-mode').textContent = m.toUpperCase();
+  const ind = document.getElementById('mode-indicator');
+  if(m==='place'){
+    ind.textContent = 'CLICK TO PLACE DIVISION';
+    ind.style.display='block';
+    mapArea.style.cursor='crosshair';
+  } else if(m==='move'){
+    ind.textContent = 'DRAG TO MOVE — RIGHT CLICK TO EDIT';
+    ind.style.display='block';
+    mapArea.style.cursor='default';
+  } else {
+    ind.style.display='none';
+    mapArea.style.cursor='default';
+    placingDivision=null;
+  }
+  ['btn-place','btn-move'].forEach(id=>{
+    document.getElementById(id).classList.remove('active');
+  });
+  if(m==='place') document.getElementById('btn-place').classList.add('active');
+  if(m==='move') document.getElementById('btn-move').classList.add('active');
+}
+
+function onMapClick(e){
+  if(!mapLoaded) return;
+  if(e.target.closest('.division')) return;
+  hideContextMenu();
+  closeEdit();
+  if(mode==='place' && placingDivision){
+    const rect = mapArea.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    const div = {...placingDivision, id:Date.now(), x, y};
+    DIVISIONS.push(div);
+    renderDivision(div);
+    drawOverlay();
+    updateSidebarList();
+    document.getElementById('status-count').textContent = DIVISIONS.length;
+    // keep placing same type
+  }
+}
+
+function onMapRightClick(e){
+  e.preventDefault();
+  hideContextMenu();
+  if(e.target.closest('.division')){
+    const el = e.target.closest('.division');
+    ctxTargetDiv = DIVISIONS.find(d=>d.id===parseInt(el.dataset.id));
+    const menu = document.getElementById('context-menu');
+    menu.style.display='block';
+    menu.style.left = e.clientX+'px';
+    menu.style.top = e.clientY+'px';
+  }
+}
+
+function onMapMove(e){
+  const rect = mapArea.getBoundingClientRect();
+  const x = Math.round((e.clientX - rect.left) / rect.width * 100);
+  const y = Math.round((e.clientY - rect.top) / rect.height * 100);
+  document.getElementById('status-xy').innerHTML = `X: <span>${x}%</span> Y: <span>${y}%</span>`;
+}
+
+function renderDivision(div){
+  const el = document.createElement('div');
+  el.className = 'division';
+  el.dataset.id = div.id;
+  el.style.left = div.x+'%';
+  el.style.top = div.y+'%';
+
+  const sq = document.createElement('div');
+  sq.className = 'division-square';
+  sq.style.background = div.country.color;
+
+  if(div.country.flag){
+    if(div.country.flag.startsWith('http') || div.country.flag.startsWith('data')){
+      const img = document.createElement('img');
+      img.className = 'division-flag';
+      img.src = div.country.flag;
+      img.onerror = ()=>{ img.style.display='none'; sq.innerHTML += `<span style="font-size:22px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${div.country.name[0]}</span>`; };
+      sq.appendChild(img);
+    } else {
+      sq.innerHTML = `<span style="font-size:26px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;line-height:1">${div.country.flag}</span>`;
+    }
+  } else {
+    sq.innerHTML = `<span style="font-size:18px;font-family:Cinzel,serif;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">${div.country.name.slice(0,2).toUpperCase()}</span>`;
+  }
+
+  const tag = document.createElement('div');
+  tag.className = 'division-nametag';
+  tag.textContent = div.name;
+
+  el.appendChild(sq);
+  el.appendChild(tag);
+
+  el.addEventListener('mouseenter', e => showTooltip(e, div));
+  el.addEventListener('mouseleave', () => hideTooltip());
+  el.addEventListener('mousemove', e => moveTooltip(e));
+
+  el.addEventListener('mousedown', e => startDrag(e, div, el));
+
+  divLayer.appendChild(el);
+}
+
+function showTooltip(e, div){
+  tooltip.style.display='block';
+  document.getElementById('tip-name').textContent = div.name;
+  document.getElementById('tip-country').textContent = '⚑ '+div.country.name;
+  let troops = '';
+  if(div.infantry) troops += `Infantry: ${div.infantry.toLocaleString()}\n`;
+  if(div.cavalry) troops += `Cavalry: ${div.cavalry.toLocaleString()}\n`;
+  if(div.artillery) troops += `Artillery: ${div.artillery.toLocaleString()}\n`;
+  const total = (div.infantry||0)+(div.cavalry||0)+(div.artillery||0);
+  if(total) troops += `─────────────\nTotal: ${total.toLocaleString()}`;
+  if(div.notes) troops += `\n\n${div.notes}`;
+  document.getElementById('tip-troops').textContent = troops || 'No troop data';
+  moveTooltip(e);
+}
+function moveTooltip(e){
+  let x = e.clientX+16, y = e.clientY-8;
+  if(x + 280 > window.innerWidth) x = e.clientX - 280;
+  if(y + 200 > window.innerHeight) y = e.clientY - 200;
+  tooltip.style.left=x+'px';
+  tooltip.style.top=y+'px';
+}
+function hideTooltip(){ tooltip.style.display='none'; }
+
+function startDrag(e, div, el){
+  if(mode !== 'move' && mode !== 'observe') return;
+  e.stopPropagation();
+  hideTooltip();
+  dragDiv = {div, el};
+  const rect = mapArea.getBoundingClientRect();
+  dragOffX = e.clientX - rect.left - (div.x/100*rect.width);
+  dragOffY = e.clientY - rect.top - (div.y/100*rect.height);
+  el.style.zIndex=50;
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', onDragEnd);
+}
+function onDragMove(e){
+  if(!dragDiv) return;
+  const rect = mapArea.getBoundingClientRect();
+  let x = ((e.clientX - rect.left - dragOffX) / rect.width) * 100;
+  let y = ((e.clientY - rect.top - dragOffY) / rect.height) * 100;
+  x = Math.max(0, Math.min(100, x));
+  y = Math.max(0, Math.min(100, y));
+  dragDiv.div.x = x;
+  dragDiv.div.y = y;
+  dragDiv.el.style.left = x+'%';
+  dragDiv.el.style.top = y+'%';
+  drawOverlay();
+}
+function onDragEnd(){
+  if(dragDiv){ dragDiv.el.style.zIndex=10; dragDiv=null; }
+  document.removeEventListener('mousemove', onDragMove);
+  document.removeEventListener('mouseup', onDragEnd);
+}
+
+function drawOverlay(){
+  const W = overlayCanvas.width, H = overlayCanvas.height;
+  ctx2d.clearRect(0,0,W,H);
+  if(!DIVISIONS.length || !COUNTRIES.length) return;
+
+  // Voronoi-like territory coloring using distance field
+  const imgData = ctx2d.createImageData(W, H);
+  const data = imgData.data;
+  const step = 3; // sample every 3px for perf
+
+  for(let py=0;py<H;py+=step){
+    for(let px=0;px<W;px+=step){
+      let minDist = Infinity, winner = null;
+      const fx = px/W*100, fy = py/H*100;
+      for(const div of DIVISIONS){
+        const dx = div.x - fx, dy = div.y - fy;
+        const d = dx*dx + dy*dy;
+        if(d < minDist){ minDist=d; winner=div; }
+      }
+      if(winner){
+        const hex = winner.country.color;
+        const r=parseInt(hex.slice(1,3),16);
+        const g=parseInt(hex.slice(3,5),16);
+        const b=parseInt(hex.slice(5,7),16);
+        for(let sy=0;sy<step&&py+sy<H;sy++){
+          for(let sx=0;sx<step&&px+sx<W;sx++){
+            const i=((py+sy)*W+(px+sx))*4;
+            data[i]=r; data[i+1]=g; data[i+2]=b; data[i+3]=52;
+          }
+        }
+      }
+    }
+  }
+  ctx2d.putImageData(imgData, 0, 0);
+
+  // Draw thin territory boundary lines
+  ctx2d.lineWidth=1;
+  for(let py=step;py<H-step;py+=step){
+    for(let px=step;px<W-step;px+=step){
+      const fx=px/W*100, fy=py/H*100;
+      let near=null, minD=Infinity;
+      for(const div of DIVISIONS){
+        const d=(div.x-fx)**2+(div.y-fy)**2;
+        if(d<minD){minD=d;near=div;}
+      }
+      // check right neighbour
+      const fx2=(px+step)/W*100;
+      let near2=null, minD2=Infinity;
+      for(const div of DIVISIONS){
+        const d=(div.x-fx2)**2+(div.y-fy)**2;
+        if(d<minD2){minD2=d;near2=div;}
+      }
+      if(near && near2 && near.country.id !== near2.country.id){
+        ctx2d.beginPath();
+        ctx2d.strokeStyle='rgba(0,0,0,0.25)';
+        ctx2d.moveTo(px+step/2, py);
+        ctx2d.lineTo(px+step/2, py+step);
+        ctx2d.stroke();
+      }
+    }
+  }
+}
+
+function hideContextMenu(){
+  document.getElementById('context-menu').style.display='none';
+}
+document.addEventListener('click', e=>{
+  if(!e.target.closest('#context-menu')) hideContextMenu();
+});
+
+function ctxEdit(){
+  hideContextMenu();
+  if(!ctxTargetDiv) return;
+  editTargetDiv = ctxTargetDiv;
+  document.getElementById('edit-name').value = editTargetDiv.name;
+  document.getElementById('edit-infantry').value = editTargetDiv.infantry||0;
+  document.getElementById('edit-cavalry').value = editTargetDiv.cavalry||0;
+  document.getElementById('edit-artillery').value = editTargetDiv.artillery||0;
+  document.getElementById('edit-notes').value = editTargetDiv.notes||'';
+  document.getElementById('edit-panel').style.display='block';
+}
+function saveEdit(){
+  if(!editTargetDiv) return;
+  editTargetDiv.name = document.getElementById('edit-name').value.trim() || editTargetDiv.name;
+  editTargetDiv.infantry = parseInt(document.getElementById('edit-infantry').value)||0;
+  editTargetDiv.cavalry = parseInt(document.getElementById('edit-cavalry').value)||0;
+  editTargetDiv.artillery = parseInt(document.getElementById('edit-artillery').value)||0;
+  editTargetDiv.notes = document.getElementById('edit-notes').value.trim();
+  // update DOM
+  const el = divLayer.querySelector(`[data-id="${editTargetDiv.id}"]`);
+  if(el) el.querySelector('.division-nametag').textContent = editTargetDiv.name;
+  updateSidebarList();
+  closeEdit();
+}
+function closeEdit(){
+  document.getElementById('edit-panel').style.display='none';
+  editTargetDiv=null;
+}
+
+function ctxDelete(){
+  hideContextMenu();
+  if(!ctxTargetDiv) return;
+  const idx = DIVISIONS.findIndex(d=>d.id===ctxTargetDiv.id);
+  if(idx>-1) DIVISIONS.splice(idx,1);
+  const el = divLayer.querySelector(`[data-id="${ctxTargetDiv.id}"]`);
+  if(el) el.remove();
+  ctxTargetDiv=null;
+  drawOverlay();
+  updateSidebarList();
+  document.getElementById('status-count').textContent=DIVISIONS.length;
+}
+
+function updateSidebarList(){
+  const container = document.getElementById('division-list-sidebar');
+  container.innerHTML = DIVISIONS.map(div=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #2a1a08;">
+      <div style="width:20px;height:20px;background:${div.country.color};border:1px solid #555;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;overflow:hidden">
+        ${div.country.flag && !div.country.flag.startsWith('http') ? div.country.flag : div.country.name[0]}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:11px;color:#c4a44a;font-family:Share Tech Mono,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${div.name}</div>
+        <div style="font-size:10px;color:#6a4820">${div.country.name}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function clearAll(){
+  if(!confirm('Remove all divisions?')) return;
+  DIVISIONS.length=0;
+  divLayer.innerHTML='';
+  drawOverlay();
+  updateSidebarList();
+  document.getElementById('status-count').textContent=0;
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){
+    setMode('observe');
+    closeEdit();
+  }
+  if(e.key==='m' || e.key==='M') setMode('move');
+});
+
+// default some countries for demo
+function addDefaultCountries(){
+  const defaults=[
+    {name:'France',flag:'🇫🇷',color:'#1B4F8A'},
+    {name:'Britain',flag:'🇬🇧',color:'#8B1A1A'},
+    {name:'Prussia',flag:'🇩🇪',color:'#2a2a2a'},
+    {name:'Russia',flag:'🇷🇺',color:'#1a5a1a'},
+    {name:'Austria',flag:'🇦🇹',color:'#c4a44a'},
+  ];
+  defaults.forEach(d=>COUNTRIES.push({id:Date.now()+Math.random(),name:d.name,flag:d.flag,color:d.color}));
+  renderDivCountrySelect();
+  updateLegend();
+}
+addDefaultCountries();
+</script>
+</body>
+</html>
